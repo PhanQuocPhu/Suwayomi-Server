@@ -19,10 +19,13 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.javalin.json.JavalinJackson3
 import io.javalin.json.JsonMapper
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -168,7 +171,7 @@ fun serverModule(applicationDirs: ApplicationDirs): Module =
         single<JsonMapper> { JavalinJackson3() }
     }
 
-@OptIn(DelicateCoroutinesApi::class)
+@OptIn(DelicateCoroutinesApi::class, FlowPreview::class)
 fun applicationSetup() {
     Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
         KotlinLogging.logger {}.error(throwable) { "unhandled exception" }
@@ -383,7 +386,10 @@ fun applicationSetup() {
                 useHikariConnectionPool = vargs[5] as Boolean,
                 hikariMaxPoolSize = vargs[6] as Int,
             )
-        }.distinctUntilChanged(),
+        }.distinctUntilChanged()
+            .drop(1) // the initial value is the database already set up above
+            // settings that change together (url, username, password, schema) reconnect once, not once per field
+            .debounce(1000),
         { (databaseType, databaseUrl, _databaseUsername, _databasePassword, databaseSchema, hikariCp, hikariMaxPoolSize) ->
             logger.info {
                 "Database changed - type=$databaseType url=$databaseUrl, username=[REDACTED], password=[REDACTED], schema=$databaseSchema, hikaricp=$hikariCp, hikariMaxPoolSize=$hikariMaxPoolSize"
@@ -392,7 +398,7 @@ fun applicationSetup() {
 
             LocalSource.register()
         },
-        ignoreInitialValue = true,
+        ignoreInitialValue = false,
     )
 
     // create system tray

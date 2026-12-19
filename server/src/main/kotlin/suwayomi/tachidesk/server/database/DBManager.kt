@@ -28,6 +28,8 @@ import suwayomi.tachidesk.server.util.ExitCode
 import suwayomi.tachidesk.server.util.shutdownApp
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.sql.DriverManager
+import java.util.Properties
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -76,7 +78,31 @@ object DBManager {
         return HikariDataSource(config)
     }
 
+    /** Opens one connection to [url] (without the `jdbc:` prefix) and runs `SELECT 1`; throws when that fails. */
+    fun checkPostgresConnection(
+        url: String,
+        username: String,
+        password: String,
+    ) {
+        val props =
+            Properties().apply {
+                setProperty("user", username)
+                setProperty("password", password)
+                setProperty("loginTimeout", "10")
+            }
+        DriverManager.getConnection("jdbc:$url", props).use { conn -> conn.createStatement().use { it.execute("SELECT 1") } }
+    }
+
     fun setupDatabase(): Database {
+        // Fail before closing the current pool, so an unreachable target keeps the server on its current database.
+        if (serverConfig.databaseType.value == DatabaseType.POSTGRESQL) {
+            checkPostgresConnection(
+                serverConfig.databaseUrl.value,
+                serverConfig.databaseUsername.value,
+                serverConfig.databasePassword.value,
+            )
+        }
+
         // Clean up existing connections
         if (TransactionManager.currentOrNull() != null) {
             val currentDatabase = TransactionManager.currentOrNull()?.db
