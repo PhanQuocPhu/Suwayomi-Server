@@ -56,6 +56,7 @@ import suwayomi.tachidesk.manga.impl.extension.ExtensionStoreService
 import suwayomi.tachidesk.manga.impl.update.IUpdater
 import suwayomi.tachidesk.manga.impl.update.Updater
 import suwayomi.tachidesk.manga.impl.util.lang.renameTo
+import suwayomi.tachidesk.rust.RustExtension
 import suwayomi.tachidesk.server.database.databaseUp
 import suwayomi.tachidesk.server.generated.BuildConfig
 import suwayomi.tachidesk.server.settings.SettingsRegistry
@@ -367,6 +368,8 @@ fun applicationSetup() {
         shutdownApp(ExitCode.LocalSourceSetupFailure)
     }
 
+    RustExtension.register()
+
     serverConfig.subscribeTo(
         combine<Any, DatabaseSettings>(
             serverConfig.databaseType,
@@ -397,6 +400,7 @@ fun applicationSetup() {
             databaseUp()
 
             LocalSource.register()
+            RustExtension.register()
         },
         ignoreInitialValue = false,
     )

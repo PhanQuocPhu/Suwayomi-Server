@@ -17,6 +17,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import suwayomi.tachidesk.manga.impl.util.PackageTools.loadExtensionSources
 import suwayomi.tachidesk.manga.model.table.ExtensionTable
 import suwayomi.tachidesk.manga.model.table.SourceTable
+import suwayomi.tachidesk.rust.RustSource
 import suwayomi.tachidesk.server.ApplicationDirs
 import uy.kohesive.injekt.injectLazy
 import java.util.concurrent.ConcurrentHashMap
@@ -39,6 +40,11 @@ object GetSource {
             transaction {
                 SourceTable.selectAll().where { SourceTable.id eq sourceId }.firstOrNull()
             } ?: return null
+
+        RustSource.find(sourceId)?.let {
+            sourceCache[sourceId] = it
+            return it
+        }
 
         val extensionId = sourceRecord[SourceTable.extension]
         val extensionRecord =

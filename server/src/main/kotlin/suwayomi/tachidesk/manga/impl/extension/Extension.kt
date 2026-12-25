@@ -54,6 +54,7 @@ import suwayomi.tachidesk.manga.impl.util.storage.ImageResponse.getImageResponse
 import suwayomi.tachidesk.manga.impl.util.storage.ImageResponse.saveImage
 import suwayomi.tachidesk.manga.model.table.ExtensionTable
 import suwayomi.tachidesk.manga.model.table.SourceTable
+import suwayomi.tachidesk.rust.RustExtension
 import suwayomi.tachidesk.server.ApplicationDirs
 import suwayomi.tachidesk.server.database.dbSuspendTransaction
 import suwayomi.tachidesk.server.database.dbTransaction
@@ -104,6 +105,8 @@ object Extension {
         isUpdate: Boolean = false,
     ): String {
         logger.debug { "Installing $pkgName" }
+        if (RustExtension.install(pkgName)) return pkgName
+
         val extension =
             transaction {
                 ExtensionTable
@@ -736,6 +739,7 @@ object Extension {
 
     fun uninstallExtension(pkgName: String) {
         logger.debug { "Uninstalling $pkgName" }
+        if (RustExtension.uninstall(pkgName)) return
 
         transaction {
             val extensionRecord = ExtensionTable.selectAll().where { ExtensionTable.pkgName eq pkgName }.first()
