@@ -24,7 +24,8 @@ import kotlin.time.Instant
 /**
  * A source that runs in the source-rs service.
  *
- * Its name gives it an id of its own, so it lives next to the JAR extension of the same site and never falls back to it.
+ * Name and language are those of the JAR extension it replaces. They give it the same id and download folder, so it takes
+ * over the library as it is. Updates and page lists come from that extension when the service fails, see [KotlinFallback].
  */
 open class RustSource(
     serviceUrl: String?,
@@ -33,12 +34,15 @@ open class RustSource(
     override val lang: String,
     override val baseUrl: String,
     val iconUrl: String,
+    val extensionName: String,
 ) : HttpSource() {
     val pkgName = "$path-rust"
 
     override val supportsLatest = true
 
     internal val service by lazy { SourceRsClient(network.client, serviceUrl, path) }
+
+    private val fallback by lazy { KotlinFallback(id) }
 
     /** Keys of the switches that are on. */
     protected open val switchesOn: Set<String> get() = emptySet()
@@ -64,13 +68,23 @@ open class RustSource(
         fetchDetails: Boolean,
         fetchChapters: Boolean,
     ): SMangaUpdate =
-        SMangaUpdate(
-            manga = if (fetchDetails) service.details(manga.url, switchesOn).toSManga(manga.url) else manga,
-            chapters = if (fetchChapters) service.chapters(manga.url).map { it.toSChapter() } else chapters,
+        fallback.run(
+            "update of ${manga.url}",
+            rust = {
+                SMangaUpdate(
+                    manga = if (fetchDetails) service.details(manga.url, switchesOn).toSManga(manga.url) else manga,
+                    chapters = if (fetchChapters) service.chapters(manga.url).map { it.toSChapter() } else chapters,
+                )
+            },
+            kotlin = { it.getMangaUpdate(manga, chapters, fetchDetails, fetchChapters) },
         )
 
     override suspend fun getPageList(chapter: SChapter): List<Page> =
-        service.pages(chapter.url).mapIndexed { index, url -> Page(index, imageUrl = url) }
+        fallback.run(
+            "page list of ${chapter.url}",
+            rust = { service.pages(chapter.url).mapIndexed { index, url -> Page(index, imageUrl = url) } },
+            kotlin = { it.getPageList(chapter) },
+        )
 
     private fun MangaPageDto.toMangasPage() =
         MangasPage(
@@ -122,10 +136,11 @@ open class RustSource(
                 ConfigurableRustSource(
                     serviceUrl,
                     "weebcentral",
-                    "Weeb Central (Rust)",
+                    "Weeb Central",
                     "en",
                     "https://weebcentral.com",
                     "$ICONS/en/weebcentral/res/mipmap-xxxhdpi/ic_launcher.png",
+                    "Weeb Central (Rust)",
                 ),
                 RustSource(
                     serviceUrl,
@@ -134,6 +149,7 @@ open class RustSource(
                     "all",
                     "https://mangadex.org",
                     "$ICONS/all/mangadex/res/mipmap-xxxhdpi/ic_launcher.png",
+                    "MangaDex (Rust)",
                 ),
             )
 
@@ -153,7 +169,8 @@ class ConfigurableRustSource(
     lang: String,
     baseUrl: String,
     iconUrl: String,
-) : RustSource(serviceUrl, path, name, lang, baseUrl, iconUrl),
+    extensionName: String,
+) : RustSource(serviceUrl, path, name, lang, baseUrl, iconUrl, extensionName),
     ConfigurableSource {
     // shortcut: a switch the user never set counts as off, look at its default once a source has one that starts on
     override val switchesOn: Set<String>

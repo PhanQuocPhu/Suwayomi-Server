@@ -568,6 +568,7 @@ object Extension {
             val sourcesToInsert = httpSources.filterNot { sourceIdsToUpdate.contains(it.id) }
 
             SourceTable.deleteWhere { SourceTable.id inList sourceIdsToDelete }
+            RustExtension.handOverSources(httpSourceIds)
 
             SourceTable.batchInsert(sourcesToInsert) {
                 this[SourceTable.id] = it.id
@@ -763,6 +764,7 @@ object Extension {
 
             tryToDeleteFile(getJarPath(extensionRecord))
         }
+        RustExtension.claimSources()
     }
 
     suspend fun updateExtension(pkgName: String): String {

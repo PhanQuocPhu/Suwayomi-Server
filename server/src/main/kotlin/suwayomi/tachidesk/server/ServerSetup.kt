@@ -56,6 +56,7 @@ import suwayomi.tachidesk.manga.impl.extension.ExtensionStoreService
 import suwayomi.tachidesk.manga.impl.update.IUpdater
 import suwayomi.tachidesk.manga.impl.update.Updater
 import suwayomi.tachidesk.manga.impl.util.lang.renameTo
+import suwayomi.tachidesk.rust.KotlinExtensions
 import suwayomi.tachidesk.rust.RustExtension
 import suwayomi.tachidesk.server.database.databaseUp
 import suwayomi.tachidesk.server.generated.BuildConfig
@@ -369,6 +370,7 @@ fun applicationSetup() {
     }
 
     RustExtension.register()
+    serverConfig.subscribeTo(serverConfig.kotlinExtensionMode, KotlinExtensions::onModeChange)
 
     serverConfig.subscribeTo(
         combine<Any, DatabaseSettings>(

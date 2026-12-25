@@ -42,8 +42,11 @@ class RustSourceTest : ApplicationTest() {
     fun stop() = service.stop(0)
 
     @Test
-    fun `never takes over the source of the JAR extension`() {
-        assertNull(RustSource.find(JAR_WEEB_CENTRAL_ID, "http://127.0.0.1:1"))
+    fun `has the id and name of the JAR extension, so it shares its library and download folder`() {
+        val port = RustSource.find(JAR_WEEB_CENTRAL_ID)!!
+
+        assertEquals("weebcentral-rust", port.pkgName)
+        assertEquals("Weeb Central (EN)", port.toString())
     }
 
     @Test

@@ -32,6 +32,7 @@ import suwayomi.tachidesk.graphql.types.DownloadConversion
 import suwayomi.tachidesk.graphql.types.KoreaderSyncChecksumMethod
 import suwayomi.tachidesk.graphql.types.KoreaderSyncConflictStrategy
 import suwayomi.tachidesk.graphql.types.KoreaderSyncLegacyStrategy
+import suwayomi.tachidesk.graphql.types.KotlinExtensionMode
 import suwayomi.tachidesk.graphql.types.SettingsDownloadConversionHeaderType
 import suwayomi.tachidesk.graphql.types.SettingsDownloadConversionType
 import suwayomi.tachidesk.graphql.types.WebUIChannel
@@ -1156,6 +1157,20 @@ class ServerConfig(
         privacySafe = true,
         defaultValue = "suwayomi",
         minLength = 1
+    )
+
+    // Not an upstream setting, so its number stays clear of the ones upstream will use next.
+    val kotlinExtensionMode: MutableStateFlow<KotlinExtensionMode> by EnumSetting(
+        protoNumber = 9001,
+        group = SettingGroup.EXTENSION,
+        privacySafe = true,
+        defaultValue = KotlinExtensionMode.ON_DEMAND,
+        enumClass = KotlinExtensionMode::class,
+        typeInfo = SettingsRegistry.PartialTypeInfo(imports = listOf("suwayomi.tachidesk.graphql.types.KotlinExtensionMode")),
+        description =
+            "ON_DEMAND: use the Rust port of an extension, and its Kotlin version only when the port fails. " +
+                "OFF: never load Kotlin extensions, sources without a Rust port stop working. " +
+                "ON: use the Kotlin version even when there is a Rust port",
     )
 
     /** ****************************************************************** **/

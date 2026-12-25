@@ -22,6 +22,7 @@ import net.dongliu.apk.parser.ApkFile
 import net.dongliu.apk.parser.ApkParsers
 import org.w3c.dom.Element
 import org.w3c.dom.Node
+import suwayomi.tachidesk.rust.KotlinExtensions
 import suwayomi.tachidesk.server.ApplicationDirs
 import uy.kohesive.injekt.injectLazy
 import xyz.nulldev.androidcompat.pm.InstalledPackage.Companion.toList
@@ -184,6 +185,8 @@ object PackageTools {
         jar: Path,
         className: String,
     ): Any {
+        KotlinExtensions.checkAllowed()
+
         val jarPath = jar.absolutePathString()
 
         try {
